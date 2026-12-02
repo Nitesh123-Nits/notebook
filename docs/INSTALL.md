@@ -1,16 +1,31 @@
 # Installing & running Folio
 
-Folio ships in two forms built from **the same code**:
+## ⚡ Quick install: just download
 
-| | Web app (PWA) | Android app (APK) |
+Go to **[Releases → latest](https://github.com/Nitesh123-Nits/notebook/releases/latest)** and download the file for your device:
+
+| Device | Download | Install |
 |---|---|---|
-| Where the code lives | repo root (`index.html`, `app.js`, …) | `android/` (wraps the same web files) |
-| How you get it | open the GitHub Pages URL → *Install app* | install the `.apk` file |
-| Works offline | ✅ (service worker) | ✅ (files bundled inside the APK) |
-| Where notes are stored | browser storage for that site | the app's private storage |
-| Save/export files, share sheet, back button | browser features | native Android features |
+| Android phone | `Folio-x.y.z.apk` | Tap it → allow *Install unknown apps* → **Install** |
+| Windows | `Folio-Setup-x.y.z.exe` | Run it → SmartScreen: **More info → Run anyway** |
+| Mac (M1–M4) | `Folio-x.y.z-mac-arm64.dmg` | Drag to Applications → first launch: right-click → **Open** |
+| Mac (Intel) | `Folio-x.y.z-mac-x64.dmg` | Same as above |
+| Linux | `.AppImage` / `.deb` | `chmod +x` and run · or `sudo apt install ./Folio-*.deb` |
 
-> ⚠️ **The two keep separate notebooks.** A note written in the PWA does not appear in the APK and vice versa. Move notes between them with **Settings → Export backup** in one and **Import backup** in the other.
+GitHub builds all of these automatically on every update (`.github/workflows/release.yml`). The rest of this guide covers details, building it yourself, and troubleshooting.
+
+---
+
+Folio ships in several forms built from **the same code**:
+
+| | Web app (PWA) | Android app | Desktop app |
+|---|---|---|---|
+| Where the code lives | repo root (`index.html`, `app.js`, …) | `android/` (Java WebView) | `desktop/` (Electron) |
+| How you get it | open the GitHub Pages URL → *Install app* | `.apk` from Releases | `.exe` / `.dmg` / `.AppImage` / `.deb` from Releases |
+| Works offline | ✅ (service worker) | ✅ (files bundled inside) | ✅ (files bundled inside) |
+| Where notes are stored | browser storage for that site | the app's private storage | the app's user-data folder |
+
+> ⚠️ **Each app keeps its own notebook.** A note written in the PWA does not appear in the APK and vice versa. Move notes between them with **Settings → Export backup** in one and **Import backup** in the other.
 
 ---
 
@@ -59,20 +74,11 @@ Now open `http://localhost:8080` in Chrome on the phone. It's served from your l
 
 ## 3. Install the Android app (APK) on your phone
 
-### Option A: download the APK that GitHub builds for you
+### Option A: download from Releases (recommended)
 
-Every push to `main` triggers **Actions → "Android build"**, which compiles the app on GitHub's servers.
+On your phone, open **https://github.com/Nitesh123-Nits/notebook/releases/latest** and tap **`Folio-x.y.z.apk`** under *Assets*. No login, no zip.
 
-1. Open **https://github.com/Nitesh123-Nits/notebook/actions** and click the latest green ✅ **Android build** run.
-2. Under **Artifacts**, download **folio-android** (a `.zip`).
-3. Unzip it. Inside is `folio-debug.apk`, plus `folio-release.apk` / `.aab` once you've set up signing ([PLAY_STORE.md](PLAY_STORE.md)).
-4. Copy the APK to your phone (or download it there directly).
-
-If you push a tag, the APK is also attached to a **GitHub Release**, which is easier to download on a phone:
-
-```bash
-git tag v1.1.0 && git push origin v1.1.0
-```
+Every Release APK is signed with the same key (`android/app/sideload.keystore`), so a newer one always **installs over the old one and keeps your notes**.
 
 ### Option B: build it yourself (see §4)
 
@@ -86,7 +92,7 @@ git tag v1.1.0 && git push origin v1.1.0
 Or install from the laptop over USB:
 
 ```bash
-adb install -r folio-debug.apk     # -r = replace/upgrade, keeps data
+adb install -r Folio-1.1.0.apk     # -r = replace/upgrade, keeps data
 ```
 
 > **Heads-up: Android developer verification.** Google is rolling out a rule that apps installed outside the Play Store must come from a *verified developer*. It took effect on **30 Sep 2026 in Brazil, Indonesia, Singapore and Thailand** and is planned **globally from 2027**. Once it reaches India, installing your own unverified APK will need either a free developer verification (Android Developer Console, which has a hobbyist/limited-distribution option), Android's "advanced" sideload flow, or `adb install`. `adb install` from your own laptop keeps working.
@@ -120,17 +126,37 @@ The build copies the web files (`index.html`, `app.js`, `styles.css`, `vendor/`,
 
 ---
 
+## 4b. Desktop app (Windows / macOS / Linux)
+
+**Download:** see *Quick install* at the top.
+
+**Why the security warnings?** The installers aren't signed with paid certificates (Windows code signing or an Apple Developer ID), so Windows SmartScreen and macOS Gatekeeper warn the first time. This is normal for open-source apps distributed on GitHub.
+- **Windows:** *Windows protected your PC* → **More info → Run anyway**.
+- **macOS:** right-click Folio in Applications → **Open** → **Open**. If it says the app *"is damaged"*, run `xattr -cr /Applications/Folio.app` in Terminal once.
+- **Linux AppImage:** `chmod +x Folio-*.AppImage && ./Folio-*.AppImage`. Some distros need `libfuse2` (`sudo apt install libfuse2`).
+
+**Run or build it yourself:**
+
+```bash
+cd desktop
+npm install
+npm start          # runs the app in development
+npm run dist       # builds installers for your current OS into desktop/dist/
+```
+
+The desktop app copies the web files from the repo root at build time, exactly like Android.
+
+---
+
 ## 5. Updating
 
 **Web app:** push to `main`. Bump `VERSION` in `sw.js` on each release. Installed copies will show **"Update ready → Reload"**.
 
-**Android app:** bump `versionCode` (+1) and `versionName` in `android/app/build.gradle`, rebuild, and install the new APK over the old one. Your notes stay.
+**Android & desktop apps:** bump `versionCode` (+1) and `versionName` in `android/app/build.gradle`, then push. That version number names the GitHub Release (`v1.2.0`) and is applied to the desktop installers too. Install the new file over the old one and your notes stay.
 
-> ⚠️ **Signing-key gotcha.** Android only upgrades an app if the new APK is signed with the **same key**. A debug APK from GitHub Actions and one built on your laptop use **different** debug keys, so installing one over the other fails with *"App not installed"*. Uninstalling to get past this **deletes your notes**. To avoid it:
-> - pick one source for the APK you use every day, ideally the **signed release APK** from your own keystore ([PLAY_STORE.md §3](PLAY_STORE.md)), and
-> - **Export backup** before uninstalling anything.
+> **Signing keys.** Android only upgrades an app if the new APK has the **same signature**. Release APKs and local debug builds are all signed with the committed `android/app/sideload.keystore`, so updates from Releases always install cleanly. The one exception is the **Play Store** version, which Google signs with a different key. If you switch from the GitHub APK to the Play Store version, **Export backup**, uninstall, install from Play, then **Import backup**.
 >
-> The debug build installs as a separate app (`com.nitesh.folio.debug`), so it never clashes with the release/Play Store build.
+> The debug build installs as a separate app (`com.nitesh.folio.debug`), so it never clashes with the release build.
 
 ---
 
@@ -140,7 +166,8 @@ The build copies the web files (`index.html`, `app.js`, `styles.css`, `vendor/`,
 |---|---|
 | No *Install app* option in Chrome | Make sure the URL is HTTPS or `localhost`. Reload once so the service worker activates. |
 | Web app shows an old version | Bump `VERSION` in `sw.js`. Or on the device: site settings → Clear data (**export a backup first**). |
-| APK: "App not installed" | Signing key mismatch (see §5), or the phone is low on storage. |
+| APK: "App not installed" | A Play Store copy (different signature) is already installed (see §5), or the phone is low on storage. |
+| Windows/Mac security warning | Expected for unsigned open-source apps (see §4b). |
 | APK: "There was a problem parsing the package" | The download is incomplete. Download it again (unzip the artifact first). |
 | Gradle: "SDK location not found" | Open `android/` in Android Studio once, or create `android/local.properties` with `sdk.dir=/path/to/Android/Sdk`. |
 | Gradle: "requires Java 17" | In Android Studio: Settings → Build Tools → Gradle → Gradle JDK = 17 (or newer). |

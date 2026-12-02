@@ -37,7 +37,7 @@ android/
 ./gradlew bundleRelease     # signed AAB for Play (needs keystore.properties)
 ```
 
-GitHub Actions (`.github/workflows/android.yml`) builds automatically on every push.
+GitHub Actions (`.github/workflows/release.yml`) builds the APK and publishes it on the Releases page on every push.
 
 - Install / sideload guide: [../docs/INSTALL.md](../docs/INSTALL.md)
 - Play Store guide: [../docs/PLAY_STORE.md](../docs/PLAY_STORE.md)

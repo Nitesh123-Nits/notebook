@@ -27,6 +27,15 @@ android {
     }
 
     signingConfigs {
+        // Fixed key committed to the repo so every APK on the GitHub Releases page (and every
+        // local debug build) has the same signature -> updates install over the old version.
+        // It is NOT secret and NOT used for the Play Store (that uses your private upload key).
+        sideload {
+            storeFile file('sideload.keystore')
+            storePassword 'folio-sideload'
+            keyAlias 'folio-sideload'
+            keyPassword 'folio-sideload'
+        }
         release {
             if (hasReleaseKey) {
                 storeFile file(storePath)
@@ -41,10 +50,12 @@ android {
         debug {
             applicationIdSuffix '.debug'   // debug and release can live side by side
             versionNameSuffix '-debug'
+            signingConfig signingConfigs.sideload
         }
         release {
             minifyEnabled false            // tiny app; keeps the JS bridge simple
-            if (hasReleaseKey) signingConfig signingConfigs.release
+            // Play upload key when configured, otherwise the sideload key (GitHub Releases APK)
+            signingConfig hasReleaseKey ? signingConfigs.release : signingConfigs.sideload
         }
     }
 

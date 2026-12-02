@@ -73,7 +73,7 @@ cd android
 
 ### CI builds: GitHub Actions secrets
 
-The workflow `.github/workflows/android.yml` builds a signed AAB and APK automatically when these secrets exist. Add them at **repo → Settings → Secrets and variables → Actions → New repository secret**:
+The workflow `.github/workflows/release.yml` builds a Play-signed AAB automatically when these secrets exist. It's uploaded as a private run artifact named **play-store-aab**, not to the public release. Add them at **repo → Settings → Secrets and variables → Actions → New repository secret**:
 
 | Secret | Value |
 |---|---|
@@ -82,7 +82,7 @@ The workflow `.github/workflows/android.yml` builds a signed AAB and APK automat
 | `FOLIO_KEY_ALIAS` | `folio` |
 | `FOLIO_KEY_PASSWORD` | key password |
 
-The next push produces `folio-release.aab` and `folio-release.apk` in the run's **Artifacts**.
+On the next push, open **Actions → Build & Release → latest run → Artifacts → play-store-aab** and upload that `.aab` to Play Console.
 
 ---
 

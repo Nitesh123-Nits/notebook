@@ -22,10 +22,15 @@ A private, offline-first notes app for your phone. Every note is a Markdown file
 
 ## Get it
 
-| Platform | How |
+### ⬇️ [Download the latest release](../../releases/latest)
+
+| Platform | File |
 |---|---|
-| Any browser (installable PWA) | **https://nitesh123-nits.github.io/notebook/** |
-| Android app | APK from [Actions](../../actions) artifacts / [Releases](../../releases). Source in [`android/`](android/) |
+| Android | `Folio-x.y.z.apk` |
+| Windows | `Folio-Setup-x.y.z.exe` |
+| macOS | `Folio-x.y.z-mac-arm64.dmg` (M-series) · `-mac-x64.dmg` (Intel) |
+| Linux | `.AppImage` · `.deb` |
+| Any browser | **https://nitesh123-nits.github.io/notebook/** (installable PWA) |
 
 📘 **[Install & run guide](docs/INSTALL.md)**: local setup, installing the PWA, sideloading the APK, building in Android Studio
 🚀 **[Play Store guide](docs/PLAY_STORE.md)**: developer account, signing, closed testing, listing, release
@@ -57,6 +62,7 @@ manifest.webmanifest  PWA manifest
 privacy.html          privacy policy (needed for the Play Store)
 vendor/  fonts/  icons/
 android/              native Android app (Java, WebView) that bundles the files above
+desktop/              Windows / macOS / Linux app (Electron) that bundles the same files
 docs/                 INSTALL.md, PLAY_STORE.md
-.github/workflows/    android.yml builds the APK/AAB on every push
+.github/workflows/    release.yml builds every platform and publishes a GitHub Release
 ```
