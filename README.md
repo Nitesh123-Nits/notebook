@@ -1,4 +1,4 @@
-# Folio — Markdown Notes (PWA)
+# Folio — Markdown Notes (PWA + Android)
 
 A private, offline-first notes app for your phone. Every note is a Markdown file you can **write** in raw Markdown and **read** in a clean rendered view. Organise notes in nested folders, star the important ones, and keep everything on your device. No account, no server.
 
@@ -19,6 +19,16 @@ A private, offline-first notes app for your phone. Every note is a Markdown file
 - **Backup and restore** everything as one `.json` file (the import merges, so nothing gets overwritten)
 - **Dark and light themes**; serif or sans reading font
 - **Installable PWA** that works fully offline
+
+## Get it
+
+| Platform | How |
+|---|---|
+| Any browser (installable PWA) | **https://nitesh123-nits.github.io/notebook/** |
+| Android app | APK from [Actions](../../actions) artifacts / [Releases](../../releases). Source in [`android/`](android/) |
+
+📘 **[Install & run guide](docs/INSTALL.md)**: local setup, installing the PWA, sideloading the APK, building in Android Studio
+🚀 **[Play Store guide](docs/PLAY_STORE.md)**: developer account, signing, closed testing, listing, release
 
 ## Where your data lives
 
@@ -44,5 +54,9 @@ styles.css            design system (dark / light)
 app.js                storage, routing, views, editor, markdown
 sw.js                 service worker (offline cache)
 manifest.webmanifest  PWA manifest
+privacy.html          privacy policy (needed for the Play Store)
 vendor/  fonts/  icons/
+android/              native Android app (Java, WebView) that bundles the files above
+docs/                 INSTALL.md, PLAY_STORE.md
+.github/workflows/    android.yml builds the APK/AAB on every push
 ```

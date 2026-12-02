@@ -1,5 +1,5 @@
 /* Folio service worker — cache-first app shell, fully offline. Bump VERSION on every release. */
-const VERSION = 'folio-v1.0.0';
+const VERSION = 'folio-v1.1.0';
 const SHELL = [
   './',
   './index.html',

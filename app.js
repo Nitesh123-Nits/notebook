@@ -15,6 +15,13 @@
   const debounce = (fn, ms) => { let t; const d = (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; d.flush = () => { clearTimeout(t); fn(); }; d.cancel = () => clearTimeout(t); return d; };
   const now = () => Date.now();
 
+  // Native Android shell (android/ folder) exposes window.FolioAndroid; null in the browser/PWA
+  const NATIVE = window.FolioAndroid || null;
+  async function copyText(text) {
+    if (NATIVE) { NATIVE.copy(text); return; }
+    await navigator.clipboard.writeText(text);
+  }
+
   const FOLDER_COLORS = ['#e8b36b', '#7fb3e8', '#8fd19e', '#e88f8f', '#b49cf0', '#6fd0c8', '#f0a3cf', '#a8a29a'];
 
   function relTime(ts) {
@@ -554,6 +561,7 @@ ${'```'}
 
   const fileName = (s) => (s || 'Untitled').replace(/[\\/:*?"<>|]+/g, '-').trim().slice(0, 80) || 'Untitled';
   function download(name, text, type = 'text/markdown') {
+    if (NATIVE) { NATIVE.saveFile(name, type, text); return; }
     const blob = new Blob([text], { type });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -566,6 +574,7 @@ ${'```'}
   function exportNote(n) { download(fileName(n.name) + '.md', noteAsMd(n)); }
   async function shareNote(n) {
     const text = noteAsMd(n);
+    if (NATIVE) { NATIVE.share(n.name || 'Untitled', text); return; }
     try {
       const file = new File([text], fileName(n.name) + '.md', { type: 'text/markdown' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: n.name });
@@ -605,7 +614,7 @@ ${'```'}
     const d = new Date();
     download(`folio-backup-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`, JSON.stringify(data, null, 2), 'application/json');
     localStorage.setItem('folio.lastBackup', String(now()));
-    toast('Backup downloaded');
+    if (!NATIVE) toast('Backup downloaded');
   }
 
   async function importBackup(file) {
@@ -665,7 +674,7 @@ ${'```'}
     const html = `<div style="padding:2px 12px 8px;color:var(--muted);font-size:12.5px;display:flex;align-items:center;gap:8px">${icon('db', 'sm')}
       <span>${nNotes} notes · ${usedMB.toFixed(usedMB < 10 ? 2 : 0)} MB on this device · ${persisted ? 'Protected storage' : 'Standard storage'}</span></div>
       ${est ? `<div class="storage-bar"><i style="width:${pct}%"></i></div>` : ''}<div class="sheet-sep"></div>`;
-    sheet({ title: 'Settings', html, items: [...items, '-', { label: 'About Folio', sub: 'v1.0 · Offline Markdown notes · data never leaves your phone', icon: 'info' }] });
+    sheet({ title: 'Settings', html, items: [...items, '-', { label: 'About Folio', sub: (NATIVE ? 'Android app' : 'Web app') + ' v1.1 · Offline Markdown notes · data never leaves your phone', icon: 'info' }] });
   }
 
   function applyTheme() {
@@ -674,6 +683,7 @@ ${'```'}
     document.documentElement.dataset.theme = t;
     document.documentElement.dataset.readfont = prefs.readFont;
     $$('meta[name=theme-color]').forEach((m) => m.setAttribute('content', t === 'dark' ? '#0e0f12' : '#f7f4ee'));
+    try { NATIVE && NATIVE.setTheme(t); } catch (e) { /* older shell */ }
   }
   matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', () => prefs.theme === 'system' && applyTheme());
 
@@ -1153,7 +1163,7 @@ ${'```'}
       { label: 'Outline', sub: 'Jump to a heading', icon: 'outline', action: outlineSheet },
       { label: 'Move to…', icon: 'move', action: () => moveNode(n) },
       { label: 'Duplicate', icon: 'copy', action: () => duplicateNote(n) },
-      { label: 'Copy Markdown', icon: 'copy', action: async () => { try { await navigator.clipboard.writeText(noteAsMd(n)); toast('Copied'); } catch (e) { toast('Clipboard blocked'); } } },
+      { label: 'Copy Markdown', icon: 'copy', action: async () => { try { await copyText(noteAsMd(n)); toast('Copied'); } catch (e) { toast('Clipboard blocked'); } } },
       { label: 'Export .md', icon: 'download', action: () => exportNote(n) },
       { label: 'Share', icon: 'share', action: () => shareNote(n) },
       '-',
@@ -1231,7 +1241,7 @@ ${'```'}
     if ((b = el('#toolbar [data-fmt]'))) { e.preventDefault(); return doFormat(b.dataset.fmt); }
     if ((b = el('.cb-copy'))) {
       const code = b.closest('.codeblock').querySelector('code').textContent;
-      try { await navigator.clipboard.writeText(code); b.innerHTML = `${icon('check', 'sm')}Copied`; setTimeout(() => (b.innerHTML = `${icon('copy', 'sm')}Copy`), 1500); } catch (err) { toast('Clipboard blocked'); }
+      try { await copyText(code); b.innerHTML = `${icon('check', 'sm')}Copied`; setTimeout(() => (b.innerHTML = `${icon('copy', 'sm')}Copy`), 1500); } catch (err) { toast('Clipboard blocked'); }
       return;
     }
   });
@@ -1285,6 +1295,13 @@ ${'```'}
   window.addEventListener('pagehide', () => ui.editor && ui.editor.persist());
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); ui.installPrompt = e; });
 
+  // Hooks used by the Android shell: hardware back button and native toasts
+  window.folioHandleBack = () => {
+    if (overlayRoot().innerHTML) { overlayCloseHook ? overlayCloseHook() : closeOverlay(); return true; }
+    return false;
+  };
+  window.folioToast = (msg) => toast(msg);
+
   /* ---------------- boot ---------------- */
   async function boot() {
     applyTheme();
@@ -1308,7 +1325,7 @@ ${'```'}
       }
     }
     render();
-    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    if (!NATIVE && 'serviceWorker' in navigator && location.protocol !== 'file:') {
       navigator.serviceWorker.register('sw.js').then((reg) => {
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;

@@ -1,0 +1,83 @@
+plugins {
+    id 'com.android.application'
+}
+
+// ---------------------------------------------------------------------------
+// Release signing: read from android/keystore.properties (git-ignored) or from
+// environment variables (used by GitHub Actions). See docs/PLAY_STORE.md.
+// ---------------------------------------------------------------------------
+def keystoreProps = new Properties()
+def keystoreFile = rootProject.file('keystore.properties')
+if (keystoreFile.exists()) keystoreFile.withInputStream { keystoreProps.load(it) }
+def signingValue = { String key, String env -> keystoreProps.getProperty(key) ?: System.getenv(env) }
+def storePath = signingValue('storeFile', 'FOLIO_KEYSTORE_PATH')
+def hasReleaseKey = storePath != null && file(storePath).exists()
+
+android {
+    namespace 'com.nitesh.folio'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.nitesh.folio'
+        minSdk 24          // Android 7.0+
+        targetSdk 36       // Google Play requirement from 31 Aug 2026
+        // Bump BOTH on every Play Store upload. versionCode must always increase.
+        versionCode 2
+        versionName '1.1.0'
+    }
+
+    signingConfigs {
+        release {
+            if (hasReleaseKey) {
+                storeFile file(storePath)
+                storePassword signingValue('storePassword', 'FOLIO_KEYSTORE_PASSWORD')
+                keyAlias signingValue('keyAlias', 'FOLIO_KEY_ALIAS')
+                keyPassword signingValue('keyPassword', 'FOLIO_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix '.debug'   // debug and release can live side by side
+            versionNameSuffix '-debug'
+        }
+        release {
+            minifyEnabled false            // tiny app; keeps the JS bridge simple
+            if (hasReleaseKey) signingConfig signingConfigs.release
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // Web app files are copied from the repo root at build time (single source of truth)
+    sourceSets {
+        main.assets.srcDirs += layout.buildDirectory.dir('generated/web-assets')
+    }
+}
+
+// Copies index.html, app.js, styles.css, vendor/, fonts/, icons/ from the repo root
+// into assets/www so the WebView can serve them offline.
+def copyWebAssets = tasks.register('copyWebAssets', Sync) {
+    def webRoot = rootProject.file('..')
+    from(webRoot) {
+        include 'index.html', 'app.js', 'styles.css', 'manifest.webmanifest'
+        include 'vendor/**', 'fonts/**', 'icons/**'
+    }
+    into layout.buildDirectory.dir('generated/web-assets/www')
+}
+tasks.named('preBuild') { dependsOn copyWebAssets }
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.activity:activity:1.9.3'
+    implementation 'androidx.core:core:1.15.0'
+    implementation 'androidx.webkit:webkit:1.12.1'
+}
